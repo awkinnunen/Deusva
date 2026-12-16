@@ -8,7 +8,7 @@ A mono LV2 noise reducer for guitar and bass on MOD Dwarf and Linux. It learns t
 
 - [MOD Dwarf LV2](downloads/Deusva-dwarf.tar.gz) · Install the intact archive through MOD SDK. For a first installation from Linux over USB, download the [Python 3 installer](downloads/Deusva-Dwarf.pyz) and run `python3 Deusva-Dwarf.pyz --install`. Use `--check` to validate the embedded package offline.
 - [Linux x86-64 LV2](downloads/Deusva-native.tar.gz) · Extract the bundle into `~/.lv2/` and rescan.
-- [Source](downloads/Deusva-0.4.1-source.zip) · [SHA-256 checksums](downloads/SHA256SUMS)
+- [Source](downloads/Deusva-1.0.0-source.zip) · [SHA-256 checksums](downloads/SHA256SUMS)
 
 **Upgrading from Usva 0.4** · Save your board and back up your previous bundle. Switch to a board without Usva before updating via MOD SDK. The first-install helper refuses to replace an installed plugin. Keep only one copy. Deusva retains the original bundle directory `Usva.lv2`, URI `urn:plugarikehitys:usva`, port layout and calibration keys. This keeps existing pedalboards compatible.
 
@@ -26,9 +26,11 @@ Use Bash, GCC, Python 3 and an AArch64 GNU/Linux cross-compiler. The LV2 headers
 
 Run `build/native-host build/native/Usva.lv2/usva.so` and `python3 tests/install.py` for offline checks. The full `bash tests/check.sh` also needs lv2info, QEMU user mode, sanitizer support and Lilv development headers. Set CC_ARM, ARM_SYSROOT, QEMU, LV2INFO and LV2_SDK as needed. LV2_SDK contains lv2 and lilv include directories. To regenerate previews, use Firefox and Pillow with `MOD_UI_HTML=/path/to/mod-ui/html python3 tests/gui.py` before building.
 
-## Release 0.4.1
+## Release 1.0.0
 
-First public release as Deusva. The LV2 metadata now reports stable version 2.0 and includes a Default preset. The Dwarf DSP binary is identical to Usva 0.4. Native and emulated AArch64 tests cover noise and hum attenuation, state restoration, bypass and variable block sizes. The renamed package has not been tested on physical hardware.
+First stable Deusva release. The [MOD Plugin Builder recipe](mod-plugin-builder/) produces the Dwarf bundle with LV2 version 2.2. The homepage, maintainer and license metadata have been validated. The DSP source, calibration keys and URI are unchanged. The Dwarf download uses the Builder output. The standalone build script uses the compiler you provide and may produce a different binary.
+
+The Dwarf build passed emulated ARM64 audio, state and variable block tests. Native tests include sanitizers and a persisted state round trip. The previous 0.4.1 package was loaded on a physical Dwarf.
 
 ## License
 
