@@ -1,0 +1,9 @@
+@prefix modgui: <http://moddevices.com/ns/modgui#> .
+@prefix lv2: <http://lv2plug.in/ns/lv2core#> .
+<urn:plugarikehitys:usva> modgui:gui [
+    modgui:resourcesDirectory <modgui> ; modgui:iconTemplate <modgui/icon.html> ;
+    modgui:stylesheet <modgui/style.css> ; modgui:javascript <modgui/editor.js> ;
+    modgui:screenshot <modgui/screenshot.png> ; modgui:thumbnail <modgui/thumbnail.png> ;
+    modgui:brand "awkinnunen" ; modgui:label "Deusva" ;
+    modgui:monitoredOutputs [ lv2:symbol "status" ], [ lv2:symbol "progress" ],
+         [ lv2:symbol "floor_db" ], [ lv2:symbol "mains" ] ] .

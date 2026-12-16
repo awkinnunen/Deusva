@@ -1,0 +1,14 @@
+@prefix lv2: <http://lv2plug.in/ns/lv2core#> .
+@prefix pset: <http://lv2plug.in/ns/ext/presets#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+<urn:plugarikehitys:usva#default> a pset:Preset ;
+    lv2:appliesTo <urn:plugarikehitys:usva> ;
+    rdfs:label "Default" ;
+    lv2:port
+        [ lv2:symbol "learn" ; pset:value 0 ],
+        [ lv2:symbol "reduction" ; pset:value 18 ],
+        [ lv2:symbol "sensitivity" ; pset:value 0 ],
+        [ lv2:symbol "release" ; pset:value 120 ],
+        [ lv2:symbol "hum" ; pset:value 0 ],
+        [ lv2:symbol "listen" ; pset:value 0 ],
+        [ lv2:symbol "lv2_enabled" ; pset:value 1 ] .

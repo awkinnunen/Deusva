@@ -1,0 +1,46 @@
+.usva{{{cns}}}{width:448px;height:350px;position:relative}
+.usva{{{cns}}} .uv-case{
+ --uv-mint:#8af6d3;--uv-gold:#ffca75;
+ position:absolute;inset:0;box-sizing:border-box;padding:0 20px;cursor:move;
+ border:1px solid #101619;border-radius:17px;overflow:hidden;
+ background:radial-gradient(ellipse at 42% 0%,#344b50,transparent 90%),linear-gradient(120deg,#1d2c31,#121c24);
+ box-shadow:inset 0 2px 2px #698084,inset 0 -4px 1px #0f181d,inset 0 0 0 2px #ffffff12;
+ color:#f1f5ee;font:600 12px/1.15 'DejaVu Sans',sans-serif;
+ letter-spacing:1px;text-align:center;text-transform:uppercase;user-select:none
+}
+.usva{{{cns}}} .uv-title{display:flex;align-items:center;height:65px;color:var(--uv-mint)}
+.usva{{{cns}}} .uv-title strong{color:#fbfbf0;font:700 33px/38px 'DejaVu Sans',sans-serif;letter-spacing:-1.6px;text-transform:none;margin-left:10px}
+.usva{{{cns}}} .uv-title span{margin-left:auto;font-size:12px;letter-spacing:2.1px;color:#c4d9d9}
+.usva{{{cns}}} .uv-case button{all:unset;display:flex;align-items:center;justify-content:center;cursor:pointer;box-sizing:border-box;border-radius:7px;letter-spacing:1px;font:700 12px/1 'DejaVu Sans',sans-serif;text-transform:uppercase;touch-action:manipulation}
+.usva{{{cns}}} .uv-cal{display:flex;gap:12px;height:61px;align-items:center}
+.usva{{{cns}}} .uv-display{flex:1;background:#0a171a;box-shadow:inset 0 3px 4px #0009,0 1px #bde0dc44;border-radius:8px;position:relative;overflow:hidden;height:61px;box-sizing:border-box;padding:10px 15px;text-align:left;letter-spacing:0;text-transform:none}
+.usva{{{cns}}} .uv-display strong{display:block;color:var(--uv-mint);font:700 16px/21px 'DejaVu Sans Mono',monospace}
+.usva{{{cns}}} .uv-display span{color:#bed1d1;font:400 12px/20px 'DejaVu Sans Mono',monospace;white-space:nowrap}
+.usva{{{cns}}} .uv-display[data-error="1"] strong{color:var(--uv-gold)}
+.usva{{{cns}}} .uv-bar{position:absolute;bottom:0;left:0;right:0;height:4px}
+.usva{{{cns}}} .uv-bar i{display:block;width:0;height:4px;background:var(--uv-mint)}
+.usva{{{cns}}} button.uv-learn{width:109px;height:56px;background:linear-gradient(#ffda98,#ffbb5b);box-shadow:inset 0 1px 1px #fff9d8,0 3px #b07329,0 4px 6px #0008;color:#322314;font-size:15px;letter-spacing:1.55px;margin-bottom:3px}
+.usva{{{cns}}} button.uv-learn:active,.usva{{{cns}}} button.uv-learn:disabled{transform:translateY(2px);box-shadow:0 1px #916332;background:#eebd75}
+.usva{{{cns}}} .uv-knobs{display:flex;justify-content:space-between;margin:20px -7px 0}
+.usva{{{cns}}} [data-uv]{width:25%;display:flex;flex-direction:column;align-items:center;cursor:ns-resize;touch-action:none;letter-spacing:.6px;font-size:11px;color:#e3efec}
+.usva{{{cns}}} [data-uv]>*{pointer-events:none}
+.usva{{{cns}}} [data-uv] i{width:78px;height:78px;background:conic-gradient(from 225deg,var(--uv-mint) 0deg var(--uv-a),#101d23 var(--uv-a) 270deg,transparent 270deg);margin:10px 0 0;position:relative;border-radius:50%}
+.usva{{{cns}}} [data-uv] i:before{content:'';position:absolute;inset:4px;border:3px solid #1e3037;border-radius:50%;box-shadow:0 5px 7px #020e12b0,inset 0 1px 1px #e6f4f694,inset 0 -3px 2px #0006;background:linear-gradient(157deg,#96a9b0,#485c64 24%,#263842 65%,#0a161c)}
+.usva{{{cns}}} [data-uv] i span{position:absolute;inset:10px;border-radius:50%;border:1px solid #0b1c2366;transform:rotate(calc(var(--uv-a) - 135deg))}
+.usva{{{cns}}} [data-uv] i span:before{content:'';position:absolute;top:-2px;left:calc(50% - 2px);height:17px;width:4px;border-radius:2px;background:#d6fff1;box-shadow:1px 1px 2px #001c23}
+.usva{{{cns}}} [data-uv] b{font:500 15px/20px 'DejaVu Sans Mono',monospace;color:var(--uv-mint);letter-spacing:0;text-transform:none}
+.usva{{{cns}}} .uv-bottom{display:flex;align-items:center;justify-content:space-between;height:61px;margin-top:12px;border-top:1px solid #b5ffff23}
+.usva{{{cns}}} .uv-switch{display:flex;align-items:center;cursor:pointer;gap:14px;position:relative}
+.usva{{{cns}}} .uv-switch>*{pointer-events:none}
+.usva{{{cns}}} .uv-switch i{width:40px;height:40px;background:conic-gradient(#fdfdfa,#546572,#dee8ef,#55666b,#fdfdfa);border-radius:50%;box-shadow:0 2px 5px #000b,0 0 0 2px #09151c;position:relative}
+.usva{{{cns}}} .uv-switch i:before{content:'';position:absolute;inset:6px;border-radius:50%;border:1px solid #d5dad9;background:linear-gradient(165deg,#fbfcf5,#8b9b9f);box-shadow:0 0 0 2px #253239,0 3px 3px #000a}
+.usva{{{cns}}} .uv-led{display:flex;color:var(--uv-mint);align-items:center;gap:8px;font-size:11px;letter-spacing:1px}
+.usva{{{cns}}} .uv-led:before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 9px #8af6d388}
+.usva{{{cns}}} .uv-led:after{content:'Active'}
+.usva{{{cns}}} .uv-led.off{color:#99a7aa}
+.usva{{{cns}}} .uv-led.off:before{background:#506062;box-shadow:none}
+.usva{{{cns}}} .uv-led.off:after{content:'Bypass'}
+.usva{{{cns}}} button.uv-listen{height:36px;width:109px;background:#101b20;color:#d4e4e6;gap:8px;box-shadow:inset 0 1px 3px #0008,0 1px #4f666b}
+.usva{{{cns}}} button.uv-listen[aria-pressed=true]{color:#102b27;background:var(--uv-mint)}
+.usva{{{cns}}} .uv-case button:hover{filter:brightness(1.09)}
+.usva{{{cns}}} .uv-case button:focus-visible,.usva{{{cns}}} [data-uv]:focus-visible{outline:2px solid #fff;outline-offset:2px}
