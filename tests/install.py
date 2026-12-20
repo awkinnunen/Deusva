@@ -6,6 +6,8 @@ spec=spec_from_file_location("installer",Path(__file__).resolve().parents[1]/"in
 app=module_from_spec(spec)
 spec.loader.exec_module(app)
 uri,package=app.package()
+with app.tarfile.open(fileobj=app.io.BytesIO(package)) as archive:
+    assert archive.extractfile('Usva.lv2/DISCLAIMER.txt').read()==(Path(app.__file__).parent/'DISCLAIMER.txt').read_bytes()
 installed=[{"uri":"urn:keep","name":"Other"}]
 sent=[]
 def stub(path,data=None):

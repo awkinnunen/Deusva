@@ -1,5 +1,5 @@
 # Deusva for MOD Dwarf
-DEUSVA_VERSION = v1.0.0
+DEUSVA_VERSION = v1.0.0-docs.1
 DEUSVA_SITE = $(call github,awkinnunen,Deusva,$(DEUSVA_VERSION))
 DEUSVA_LICENSE = GPL-3.0+
 DEUSVA_LICENSE_FILES = COPYING
@@ -12,7 +12,7 @@ endef
 define DEUSVA_INSTALL_TARGET_CMDS
 	$(INSTALL) -d $(TARGET_DIR)/usr/lib/lv2/Usva.lv2/modgui
 	$(INSTALL) -m 0755 $(@D)/usva.so $(TARGET_DIR)/usr/lib/lv2/Usva.lv2/
-	$(INSTALL) -m 0644 $(@D)/lv2/manifest.ttl $(@D)/lv2/modgui.ttl $(@D)/lv2/default.ttl $(@D)/lv2/usva.ttl $(@D)/COPYING $(TARGET_DIR)/usr/lib/lv2/Usva.lv2/
+	$(INSTALL) -m 0644 $(@D)/lv2/manifest.ttl $(@D)/lv2/modgui.ttl $(@D)/lv2/default.ttl $(@D)/lv2/usva.ttl $(@D)/COPYING $(@D)/DISCLAIMER.txt $(TARGET_DIR)/usr/lib/lv2/Usva.lv2/
 	$(INSTALL) -m 0644 $(@D)/lv2/modgui/* $(TARGET_DIR)/usr/lib/lv2/Usva.lv2/modgui/
 endef
 

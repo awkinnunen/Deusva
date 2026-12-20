@@ -4,8 +4,19 @@ A mono LV2 noise reducer for guitar and bass on MOD Dwarf and Linux. It learns t
 
 ![Deusva controls](lv2/modgui/screenshot.png)
 
+## Disclaimer & Safety Notice
+
+These plug-ins are provided free of charge as personal, experimental open-source projects. Testing is limited, and compatibility, stability and correct operation cannot be guaranteed.
+
+Unexpected behaviour may include application crashes, loss or corruption of data, sudden increases in audio levels, hearing damage, equipment damage or other unintended consequences.
+
+Always back up important projects, start with monitoring levels turned down and test the software in a non-critical environment before use.
+
+This software is provided “AS IS”, without warranty of any kind. Use it at your own risk. To the fullest extent permitted by applicable law, the author accepts no liability for any damage or loss arising from its use.
+
 ## Install
 
+- [Desktop LV2, VST3 and AU with source and checksums](https://github.com/awkinnunen/Deusva/releases/tag/v1.0.0-docs.1)
 - [MOD Dwarf LV2](downloads/Deusva-dwarf.tar.gz) · Install the intact archive through MOD SDK. For a first installation from Linux over USB, download the [Python 3 installer](downloads/Deusva-Dwarf.pyz) and run `python3 Deusva-Dwarf.pyz --install`. Use `--check` to validate the embedded package offline.
 - [Linux x86-64 LV2](downloads/Deusva-native.tar.gz) · Extract the bundle into `~/.lv2/` and rescan.
 - [Source](downloads/Deusva-1.0.0-source.zip) · [SHA-256 checksums](downloads/SHA256SUMS)
@@ -14,7 +25,7 @@ A mono LV2 noise reducer for guitar and bass on MOD Dwarf and Linux. It learns t
 
 ## Play
 
-1. Start before compression and distortion. If a preamp creates the noise, place Deusva after it and before delay or reverb. Set your normal playing volume.
+1. Start before compression and distortion. If a preamp creates the noise, place Deusva after it and before delay or reverb. Turn down the monitoring volume while keeping your normal instrument input level.
 2. Mute the strings, press **Learn** once and keep quiet for two seconds. Wait for **Ready**, then save the board to retain the profile.
 3. Start with **Default**. Press **Listen** to hear what is being removed and press it again to return. If you hear note tails, lower Sensitivity or Reduction, or lengthen Release.
 
