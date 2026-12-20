@@ -1,0 +1,72 @@
+name: Publish Deusva 1.0.0 safety notice
+on:
+  push:
+    branches: [codex/safety-notices]
+    paths: ['.github/workflows/safety-notice.yml']
+permissions:
+  contents: write
+jobs:
+  package:
+    if: github.repository == 'awkinnunen/Deusva' && github.event.head_commit.message == 'Publish v1.0.0-docs.1 safety notice'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      REVISION: '6945feb41e0878a1960dcefcac956b1921cafab9'
+      TAG: v1.0.0-docs.1
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: '6945feb41e0878a1960dcefcac956b1921cafab9'
+          persist-credentials: false
+      - name: Verify the original downloads and publish the documentation update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          (cd downloads && sha256sum --check SHA256SUMS)
+          mkdir assets
+          touch -t 202612200000 DISCLAIMER.txt
+          gh release download desktop-2026-12-18 --repo awkinnunen/audio-plugins -p 'Deusva-*.zip' -p 'Desktop-source.zip' --dir original
+          (cd original && sha256sum --check <<'EXPECTED'
+          c3a146432900d5be9787471781a98e7272bdda979f1821189aa101fc17935a88  Desktop-source.zip
+          9fa11a0c83fe4f7f925549f396bcc7e34cf6127d3c250380fa371f7ebcd4d19a  Deusva-Linux-LV2.zip
+          069fc2aef72224a682c4889c3a276833b4367be8cc571337f8f9a49a72a12fcb  Deusva-Linux-VST3.zip
+          c68b8e74722d148840030972a61581e5e395659e00d5a806a279417b4895976c  Deusva-macOS-AU.zip
+          e710b6881d6ec5dc03005aa31b22c5f77f9cbf5bae8abeb298c4a537e57315f6  Deusva-macOS-VST3.zip
+          8651147c63a353758085bdee8c4dd7068d73753275ab42b433f2cb5f830f9f24  Deusva-Windows-VST3.zip
+          EXPECTED
+          )
+          cp downloads/{Deusva-1.0.0-source.zip,Deusva-Dwarf.pyz,Deusva-dwarf.tar.gz,Deusva-native.tar.gz} assets/
+          python3 assets/Deusva-Dwarf.pyz --check
+          for f in assets/*.tar.gz; do tar -xzOf "$f" Usva.lv2/DISCLAIMER.txt | cmp - DISCLAIMER.txt; done
+          unzip -p assets/Deusva-Dwarf.pyz DISCLAIMER.txt | cmp - DISCLAIMER.txt
+          unzip -p assets/Deusva-1.0.0-source.zip Deusva/DISCLAIMER.txt | cmp - DISCLAIMER.txt
+          cp original/Deusva-*.zip assets/
+          cp original/Desktop-source.zip assets/Deusva-desktop-source.zip
+          for f in assets/Deusva-{Linux,macOS,Windows}-*.zip assets/Deusva-desktop-source.zip; do
+            zip -qX "$f" DISCLAIMER.txt
+            unzip -p "$f" DISCLAIMER.txt | cmp - DISCLAIMER.txt
+          done
+          test "$(ls assets | wc -l)" = 10
+          cat > notes.md <<'END'
+          This documentation update adds a safety notice to Deusva 1.0.0. The plug-in binaries are unchanged. Existing users can keep their installation.
+
+          - **MOD Dwarf** — install the intact Deusva-dwarf.tar.gz using MOD SDK. The optional Python installer is for first installations from Linux over USB.
+          - **Linux** — use Deusva-native.tar.gz for the original LV2 bundle or the LV2 and VST3 ZIPs for the desktop editors. Install just one LV2 version.
+          - **Windows x64** — VST3. **macOS** — universal VST3 and AU, ad hoc signed without notarization.
+
+          [Setup and controls](https://github.com/awkinnunen/Deusva/blob/v1.0.0-docs.1/README.md) · [MOD Plugin Builder](https://github.com/awkinnunen/Deusva/tree/v1.0.0-docs.1/mod-plugin-builder)
+
+          Deusva-1.0.0-source.zip covers the original LV2 and Dwarf builds. Deusva-desktop-source.zip includes the shared desktop sources and dependencies. The safety notice in this release applies to Deusva only.
+          END
+          printf '\n## ' >> notes.md
+          cat DISCLAIMER.txt >> notes.md
+          (cd assets && sha256sum * > ../SHA256SUMS && mv ../SHA256SUMS . && sha256sum --check SHA256SUMS)
+          gh release create "$TAG" --draft --target "$REVISION" --title "Deusva 1.0.0 · Safety notice" --notes-file notes.md assets/*
+          release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.tag_name == "v1.0.0-docs.1" and .draft) | .id')
+          [[ "$release_id" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq '.[] | [.digest, .name] | @tsv' | sed "s/^sha256://;s/\t/  /" | sort > uploaded.sha256
+          (cd assets && sha256sum * | sort) > local.sha256
+          diff -u local.sha256 uploaded.sha256
+          gh release edit "$TAG" --draft=false --latest
