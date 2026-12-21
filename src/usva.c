@@ -17,7 +17,7 @@ typedef struct {
     HP detect[BANDS-1], shelf[GROUPS-1], protect[GROUPS-1];
     Notch notch[TONES];
     float sum[ENERGIES], energy[ENERGIES], factor[ENERGIES];
-    float gain[GROUPS], target[GROUPS], listen;
+    float gain[GROUPS], opening[GROUPS], target[GROUPS], listen, previous;
     float sensitivity, release, reduction, minimum, decay;
     unsigned n, hold;
     int pressed, status;
@@ -39,7 +39,7 @@ typedef struct {
     Engine e;
     unsigned fade_samples, wet;
     int started;
-    float floor_db, open, smooth, rms[ENERGIES];
+    float floor_db, open, rapid, edge_scale, smooth, rms[ENERGIES];
 } Usva;
 
 static void publish(Usva *u, const Profile *p) {
@@ -136,7 +136,9 @@ static LV2_Handle create(const LV2_Descriptor *d,double rate,const char *path,
     plan_init(&u->plan,(uint32_t)(rate+.5));
     u->fade_samples=(unsigned)(rate*.008+.5);
     u->floor_db=-140.f;
-    u->open=1.f-expf(-1.f/(.00035f*rate));
+    u->open=1.f-expf(-1.f/(.0007f*rate));
+    u->rapid=1.f-expf(-1.f/(.00013f*rate));
+    u->edge_scale=(float)(rate/48000.);
     u->smooth=1.f-expf(-1.f/(.004f*rate));
     for (int j=0;j<ENERGIES;++j) {
         float tau=j<2?.030f:j<4?.017f:.008f;
@@ -160,7 +162,7 @@ static void activate(LV2_Handle handle) {
     const float split[]={380,1600,3200};
     for (int i=0;i<BANDS-1;++i) e->detect[i].inv=1.f/(1.f+tanf(M_PI*(80<<i)/fs));
     for (int i=0;i<GROUPS-1;++i) e->shelf[i].inv=1.f/(1.f+tanf(M_PI*split[i]/fs));
-    for (int i=0;i<GROUPS;++i) e->gain[i]=e->target[i]=1;
+    for (int i=0;i<GROUPS;++i) e->gain[i]=e->opening[i]=e->target[i]=1;
     for (int i=0;i<GROUPS-1;++i) e->protect[i].inv=1.f/(1.f+tanf(M_PI*split[i]*0.15f/fs));
     for (int k=0;k<TONES;++k) {
         Notch *n=&e->notch[k];
@@ -238,6 +240,44 @@ static void meters(Usva *u) {
 static inline float sanitize(float x) {
     return isfinite(x) && fabsf(x)<=1e8f ? x : 0.f;
 }
+/* The peak detector requests a hold, never a hard switch at the threshold.
+ * A fast, strong leading edge can still pass on its very first sample.
+ * Measure rising magnitude, so zero crossings and falling edges don't open
+ * the bands just because a bass note has a large amplitude. */
+static inline void advance_gains(Usva *u,float x) {
+    Engine *e=&u->e;
+    const float magnitude=fabsf(x);
+    const float trigger=49.f*fmaxf(u->profile.power[TOTAL],e->energy[TOTAL]);
+    const int peak=x*x>trigger;
+    if (peak) e->hold=u->plan.rate/100;
+    float attack=e->hold?u->rapid:u->open;
+    if (peak) {
+        const float rise=(magnitude-e->previous)*u->edge_scale;
+        if (rise>0 && rise*rise>.01f*trigger) {
+            const float edge=fminf(1.f,(rise*rise/trigger-.01f)/.99f);
+            const float excess=fminf(1.f,(x*x-trigger)/(3.f*trigger));
+            const float w=edge*excess;
+            attack+=(1.f-attack)*(w*w*(3.f-2.f*w));
+        }
+    }
+    e->previous=magnitude;
+    for (int j=0;j<GROUPS;++j) {
+        const float goal=e->hold?1.f:e->target[j];
+        const float diff=goal-e->gain[j];
+        if (diff>0) {
+            /* Two cascaded stages round the corners of the 32-frame
+             * targets. Limit the first stage if a target drops mid-rise. */
+            e->opening[j]=fminf(e->opening[j],goal);
+            e->opening[j]+=attack*(goal-e->opening[j]);
+            e->gain[j]+=attack*(e->opening[j]-e->gain[j]);
+        } else {
+            e->gain[j]+=diff*(j==3?e->decay*2.f:e->decay);
+            e->opening[j]=e->gain[j];
+        }
+        if (fabsf(diff)<1e-5f) e->opening[j]=e->gain[j]=goal;
+    }
+    if (e->hold) --e->hold;
+}
 static void dry(Usva *u,uint32_t first,uint32_t count) {
     for (uint32_t i=first;i<count;++i) u->port[OUT][i]=sanitize(u->port[IN][i]);
 }
@@ -245,12 +285,12 @@ static void dry(Usva *u,uint32_t first,uint32_t count) {
  * LEARN edge state. No allocation or filter redesign on the audio thread. */
 static void sleep_filters(Engine *e) {
     e->n=e->hold=0;
-    e->listen=0;
+    e->listen=e->previous=0;
     memset(e->sum,0,sizeof e->sum);
     memset(e->energy,0,sizeof e->energy);
     for (int j=0;j<BANDS-1;++j) e->detect[j].z=0;
     for (int j=0;j<GROUPS-1;++j) e->shelf[j].z=e->protect[j].z=0;
-    for (int j=0;j<GROUPS;++j) e->gain[j]=e->target[j]=1;
+    for (int j=0;j<GROUPS;++j) e->gain[j]=e->opening[j]=e->target[j]=1;
     for (int k=0;k<TONES;++k) e->notch[k].s1=e->notch[k].s2=e->notch[k].mix=0;
 }
 
@@ -287,7 +327,7 @@ static void run(LV2_Handle handle,uint32_t count) {
     }
     const float sensitivity=control(u,SENSITIVITY,0,-6,12);
     const float reduction=control(u,REDUCTION,18,0,36);
-    const float release=control(u,RELEASE,120,40,500);
+    const float release=control(u,RELEASE,120,10,500);
     const float hum=control(u,HUM,0,0,18);
     const float amount=hum>0?1.f-powf(10.f,-.05f*hum):0;
     thresholds(u,sensitivity);
@@ -314,18 +354,7 @@ static void run(LV2_Handle handle,uint32_t count) {
 
         float out=x;
         if (u->profile.power[TOTAL]) {
-            /* Open on the very first strong sample after quiet. Do not
-             * retrigger on every cycle of a sustained bass note. */
-            if (x*x>49.f*fmaxf(u->profile.power[TOTAL],e->energy[TOTAL])) {
-                e->hold=u->plan.rate/100;
-                for (int j=0;j<GROUPS;++j) e->gain[j]=1.f;
-            }
-            if (e->hold) --e->hold;
-            else for (int j=0;j<GROUPS;++j) {
-                float d=e->target[j]-e->gain[j];
-                e->gain[j]+=d*(d>0?u->open:(j==3?e->decay*2.0f:e->decay));
-                if (fabsf(d)<1e-5f) e->gain[j]=e->target[j];
-            }
+            advance_gains(u,x);
 
             /* Optional mains suppression limited to learned lines. */
             for (int k=0;k<TONES;++k) {

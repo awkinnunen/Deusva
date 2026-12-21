@@ -41,6 +41,12 @@ if(location.hash==='#test'){
         q('[data-uv=sensitivity] b').textContent==='+4.5 dB' && document.elementFromPoint(bb.x+bb.width/2,bb.y+bb.height/2)===b &&
         q('.uv-case').scrollHeight<=q('.uv-case').clientHeight && q('.uv-display span').textContent.includes('-58.3 dBFS · 50 Hz') &&
         el.find('[mod-role=input-audio-port]').length===1 && el.find('[mod-role=output-audio-port]').length===1;
+  let release=q('[data-uv=release]');
+  change('release',15);
+  release.dispatchEvent(new WheelEvent('wheel',{deltaY:1,bubbles:true}));
+  passed=passed && release.querySelector('b').textContent==='10 ms' && changes.at(-1)[1]===10;
+  release.dispatchEvent(new KeyboardEvent('keydown',{key:'Home'}));
+  passed=passed && release.querySelector('b').textContent==='120 ms' && changes.at(-1)[1]===120;
   if(passed) document.body.insertAdjacentHTML('beforeend','<i style="position:fixed;inset:0 auto auto 0;width:4px;height:4px;background:#1dea78;z-index:9999"></i>');
 }
 </script>

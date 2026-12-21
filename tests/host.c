@@ -143,6 +143,48 @@ static void check(int fs,int hz) {
            fs,attenuation,hz,cut);
 }
 
+static void transitions(void) {
+    /* A quiet demo profile, no mains cuts. The louder note triggers peak
+     * protection. The quieter one opens only through the band detector. */
+    const float db[]={-72.207f,-72.152f,-76.554f,-84.879f,-94.623f,
+                      -95.308f,-94.300f,-94.811f,-68.329f};
+    Store s={0};
+    for (int i=0;i<9;++i) {
+        memcpy(s.word+i+1,db+i,4);
+        s.type[i+1]=11;
+    }
+    s.type[10]=12;
+    for (int quiet=0;quiet<2;++quiet) {
+        Host t; init(&t,48000,&s);
+        t.p[RED]=20; t.p[SENSE]=3.9f; t.p[RELEASE]=40;
+        play(&t,36000,0,0,0,0);
+        for (int i=0;i<BLOCK;++i) {
+            double a=sin(.5*M_PI*fmin(1.,i/480.));
+            t.in[i]=(quiet?.00255:.033)*a*a*sin(2*M_PI*55*i/48000.);
+        }
+        d->run(t.h,BLOCK);
+        /* Bound sudden changes of slope while still passing the note. */
+        float corner=0,peak=0;
+        for (int i=2;i<BLOCK;++i) {
+            corner=fmaxf(corner,fabsf(t.out[i]-2*t.out[i-1]+t.out[i-2]));
+            peak=fmaxf(peak,fabsf(t.out[i]));
+        }
+        assert(corner<(quiet?3e-6f:1e-4f));
+        assert(peak>(quiet?.002f:.031f));
+        d->cleanup(t.h);
+    }
+    for (int ms=10;ms<=40;ms*=4) {
+        Host t; init(&t,48000,&s);
+        t.p[RED]=20; t.p[RELEASE]=ms;
+        for (int i=0;i<960;++i) t.in[i]=1e-6f;
+        d->run(t.h,960);
+        float gain=t.out[959]/t.in[959];
+        assert(fabsf(gain-(.1f+.9f*expf(-20.f/ms)))<.02f);
+        d->cleanup(t.h);
+    }
+    puts("Smooth peak and band opening, 10 and 40 ms release OK");
+}
+
 static void stress(void) {
     Host t; init(&t,48000,NULL);
     t.p[LEARN]=1;
@@ -153,7 +195,7 @@ static void stress(void) {
         t.p[HUM]=r%19;
         t.p[LISTEN]=(r/4)%2;
         t.p[RED]=r%37;
-        t.p[RELEASE]=40+r%461;
+        t.p[RELEASE]=10+r%491;
         t.p[SENSE]=-6+r%19;
         int n=r%1024;
         for (int i=0;i<n;++i) t.in[i]=noise()*200;
@@ -222,6 +264,7 @@ int main(int argc,char **argv) {
     else if (argc>2 && !strcmp(argv[2],"bench")) bench();
     else {
         check(44100,50); check(48000,60); check(96000,50); check(192000,60);
+        transitions();
         stress();
     }
     dlclose(lib);

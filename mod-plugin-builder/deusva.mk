@@ -1,5 +1,5 @@
 # Deusva for MOD Dwarf
-DEUSVA_VERSION = v1.0.0-docs.1
+DEUSVA_VERSION = v1.1.0
 DEUSVA_SITE = $(call github,awkinnunen,Deusva,$(DEUSVA_VERSION))
 DEUSVA_LICENSE = GPL-3.0+
 DEUSVA_LICENSE_FILES = COPYING

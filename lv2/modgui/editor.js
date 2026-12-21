@@ -7,7 +7,7 @@ function (event, funcs) {
     if (event.type!=="start") return;
     var display=event.icon.find(".uv-display")[0];
     var learn=event.icon.find(".uv-learn")[0], listen=event.icon.find(".uv-listen")[0];
-    var ranges={reduction:[0,36,18],sensitivity:[-6,12,0],release:[40,500,120],hum:[0,18,0]};
+    var ranges={reduction:[0,36,18],sensitivity:[-6,12,0],release:[10,500,120],hum:[0,18,0]};
     var value={status:0,progress:0,floor_db:-140,mains:0,listen:0};
     var nodes={};
     function draw() {
