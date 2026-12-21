@@ -1,0 +1,73 @@
+name: Publish tested Deusva wave panels
+on:
+  push:
+    branches: [codex/deusva-wave-release]
+    paths: ['.github/workflows/publish-wave.yml']
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.repository == 'awkinnunen/Deusva' && github.event.head_commit.message == 'Publish the tested Deusva wave panels'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    env:
+      TARGET: 5f9cfafbf4aee329d0ed42243f3669539a8f9c57
+      TAG: v1.1.0-ui.1
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ env.TARGET }}
+          persist-credentials: false
+      - name: Match the released packages to the tested builds and source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$TARGET"
+          (cd downloads && sha256sum --check SHA256SUMS)
+          gh release download desktop-2026-12-21-wave --repo awkinnunen/audio-plugins -p 'Deusva-*.zip' -p 'Desktop-source.zip' --dir packages
+          (cd packages && sha256sum --check <<'EXPECTED'
+          82f50c4d8241d40abe7884bba35a0764a9d6191261b7a45984d4c07b249fc41d  Desktop-source.zip
+          d47ad87d10da8a03a264c660514004eb605dc0b1af7aef6db4d5e8a2eb2ec67b  Deusva-Linux-LV2.zip
+          01ffd5d1fe3978b18d81de152f41150d871f597ed7500b96184a98e15c36de04  Deusva-Linux-VST3.zip
+          6069bfce26e149fe43c6116ce004b4e6e84639faff0e25b852568cb72d015d6b  Deusva-macOS-AU.zip
+          8c12b6163d4f74d7ccbad95e576ae5bbcb1b51474dac9b0f3ae8131bd9c3d6dd  Deusva-macOS-VST3.zip
+          6836ed76bf6962269966aae227125e6c74de17fbf3cca626499c6df2fe955a50  Deusva-Windows-VST3.zip
+          EXPECTED
+          )
+          cp downloads/Deusva-{1.1.0-source.zip,Dwarf.pyz,dwarf.tar.gz,native.tar.gz} packages/
+          cd packages
+          mv Desktop-source.zip Deusva-desktop-source.zip
+          test "$(ls -1 | wc -l)" = 10
+          for zip in Deusva-{desktop-source,1.1.0-source,Linux-{LV2,VST3},Windows-VST3,macOS-{VST3,AU}}.zip; do
+            unzip -tq "$zip"
+          done
+          test "$(unzip -p Deusva-desktop-source.zip desktop/vendor/deusva/REVISION)" = "$TARGET"
+          unzip -p Deusva-desktop-source.zip desktop/vendor/deusva/src/usva.c | cmp - ../src/usva.c
+          unzip -p Deusva-Dwarf.pyz Deusva-dwarf.tar.gz | cmp - Deusva-dwarf.tar.gz
+          unzip -p Deusva-Linux-LV2.zip Usva.lv2/usva.ttl | cmp - ../lv2/usva.ttl
+          unzip -p Deusva-Linux-LV2.zip Usva.lv2/modgui/icon.html | cmp - ../lv2/modgui/icon.html
+          for zip in Deusva-{Linux-{LV2,VST3},Windows-VST3,macOS-{VST3,AU}}.zip; do
+            unzip -p "$zip" DISCLAIMER.txt | cmp - ../DISCLAIMER.txt
+          done
+          sha256sum Deusva* > SHA256SUMS
+      - name: Publish and verify the downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat > notes.md <<'END'
+          This revision adds the wave logo to Deusva on MOD Dwarf, Linux, Windows and macOS. The 1.1.0 sound, saved settings and 10–500 ms Release range are unchanged.
+
+          - MOD Dwarf · Use the Dwarf archive to update an existing installation. The Python installer is for first installs. Back up your boards first.
+          - Linux x86-64 · Choose LV2 with a native editor, VST3, or the native LV2 tarball with MOD UI. Keep only one copy of the LV2 bundle.
+          - Windows x86-64 · VST3
+          - macOS · Universal AU and VST3 for Intel and Apple silicon, ad hoc signed without notarization.
+
+          Read the [safety notice](https://github.com/awkinnunen/Deusva/blob/v1.1.0-ui.1/DISCLAIMER.txt) before use. The downloads include both source archives, checksums and the [tested desktop adapters](https://github.com/awkinnunen/audio-plugins/tree/6b38c72ad16b074fc0c9959516685a81332d2865/desktop).
+          END
+          gh release create "$TAG" --target "$TARGET" --title "Deusva 1.1.0 · Wave logo" --notes-file notes.md packages/*
+          gh release download "$TAG" --dir verified
+          (cd verified && sha256sum --check ../packages/SHA256SUMS)
