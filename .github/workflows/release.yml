@@ -1,0 +1,141 @@
+name: Build and publish Deusva 1.1.0
+on:
+  push:
+    branches: [codex/release-1-1-0]
+    paths: ['.github/workflows/release.yml']
+permissions:
+  contents: read
+env:
+  DEUSVA_ONLY: '1'
+  PYTHONUTF8: '1'
+  CMAKE_BUILD_PARALLEL_LEVEL: '2'
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: awkinnunen/audio-plugins
+          ref: '0ea1bbd0090112977e48a4a6bdb80109a558587f'
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - run: python desktop/tools/vendor.py
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y libasound2-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxcomposite-dev libxinerama-dev libfreetype-dev libfontconfig1-dev libgl-dev xauth xvfb openbox xdotool xsettingsd x11-utils
+      - if: runner.os == 'macOS'
+        run: cmake -S desktop -B build/native -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 '-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64'
+      - if: runner.os != 'macOS'
+        run: cmake -S desktop -B build/native -DCMAKE_BUILD_TYPE=Release
+      - shell: bash
+        run: |
+          set -eu
+          targets=(Deusva_VST3)
+          if [[ "$RUNNER_OS" == Linux ]]; then targets+=(Deusva_UI); fi
+          if [[ "$RUNNER_OS" == macOS ]]; then targets+=(Deusva_AU); fi
+          cmake --build build/native --config Release --parallel 2 --target "${targets[@]}"
+      - run: python desktop/tools/package.py
+      - run: >-
+          python -m pip install --only-binary=:all: numpy==2.2.6 pedalboard==0.9.26 pillow==11.3.0 rdflib==7.1.4
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force build/validator | Out-Null
+          Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Windows.zip -OutFile build/validator.zip
+          if ((Get-FileHash build/validator.zip).Hash -ne 'c08e61ce3b96db41636f8ec7e76f4c7e2c13ebdac7fa1b5a1f52b4f32ec715ab') { throw 'pluginval checksum mismatch' }
+          Expand-Archive build/validator.zip build/validator
+      - if: runner.os == 'Linux'
+        run: xvfb-run -a -s "-screen 0 1240x920x24" sh -ec 'export TEST_XVFB=1; openbox & xsettingsd -c /dev/null & sleep 2; python desktop/tests/check.py'
+      - if: runner.os != 'Linux'
+        run: python desktop/tests/check.py
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: desktop-${{ runner.os }}
+          path: build/packages/*.zip
+          compression-level: 0
+          if-no-files-found: error
+  silicon:
+    needs: build
+    if: success()
+    runs-on: macos-15
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: awkinnunen/audio-plugins
+          ref: '0ea1bbd0090112977e48a4a6bdb80109a558587f'
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: desktop-macOS
+          path: build/packages
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - run: |
+          test "$(uname -m)" = arm64
+          python -m pip install --only-binary=:all: numpy==2.2.6 pedalboard==0.9.26 pillow==11.3.0
+          python desktop/tests/check.py
+
+  publish:
+    if: github.repository == 'awkinnunen/Deusva' && github.ref == 'refs/heads/codex/release-1-1-0'
+    needs: [build, silicon]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: '9fbe6feae334c98be9a76da391d8b47c160dcef6'
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          pattern: desktop-*
+          path: packages
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '9fbe6feae334c98be9a76da391d8b47c160dcef6'
+          (cd downloads && sha256sum --check SHA256SUMS)
+          cp downloads/Deusva-{1.1.0-source.zip,Dwarf.pyz,dwarf.tar.gz,native.tar.gz} packages/
+          cd packages
+          mv Desktop-source.zip Deusva-desktop-source.zip
+          test "$(ls -1 | wc -l)" = 10
+          for zip in Deusva-{desktop-source,1.1.0-source,Linux-{LV2,VST3},Windows-VST3,macOS-{VST3,AU}}.zip; do
+            unzip -tq "$zip"
+          done
+          test "$(unzip -p Deusva-desktop-source.zip desktop/vendor/deusva/REVISION)" = '9fbe6feae334c98be9a76da391d8b47c160dcef6'
+          unzip -p Deusva-desktop-source.zip desktop/vendor/deusva/src/usva.c | cmp - ../src/usva.c
+          unzip -p Deusva-Dwarf.pyz Deusva-dwarf.tar.gz | cmp - Deusva-dwarf.tar.gz
+          unzip -p Deusva-Linux-LV2.zip Usva.lv2/usva.ttl | cmp - ../lv2/usva.ttl
+          for zip in Deusva-{Linux-{LV2,VST3},Windows-VST3,macOS-{VST3,AU}}.zip; do
+            unzip -p "$zip" DISCLAIMER.txt | cmp - ../DISCLAIMER.txt
+          done
+          sha256sum Deusva* > SHA256SUMS
+          cat > ../notes.md <<'END'
+          Deusva now opens smoothly at the peak threshold and between band detector updates. Strong pick attacks can pass from the first sample, with no added latency. Release now covers **10–500 ms** and still defaults to 120 ms.
+
+          - MOD Dwarf · Use the Dwarf archive to update an existing installation. The Python installer is for first installs. Back up your boards before updating. The URI, ports and saved calibration remain compatible.
+          - Linux x86-64 · Choose LV2 with a native editor, VST3, or the native LV2 tarball with MOD UI. Keep only one copy of the LV2 bundle.
+          - Windows x86-64 · VST3
+          - macOS Intel and Apple silicon · Universal AU and VST3, ad hoc signed without notarization.
+
+          In VST3 and AU the original automation lane is called Release (legacy). The editor and the new Release lane reach 10 ms. The last control changed takes effect.
+
+          The Dwarf build was tested under ARM64 emulation. Read the [safety notice](https://github.com/awkinnunen/Deusva/blob/v1.1.0/DISCLAIMER.txt) before use. Start with low monitoring volume and back up your projects.
+
+          Both source archives and SHA-256 checksums are included. [Desktop adapter revision](https://github.com/awkinnunen/audio-plugins/tree/0ea1bbd0090112977e48a4a6bdb80109a558587f/desktop) · [Browser demo](https://awkinnunen.github.io/audio-plugins/#deusva)
+          END
+          gh release create v1.1.0 --target '9fbe6feae334c98be9a76da391d8b47c160dcef6' --title 'Deusva 1.1.0' --notes-file ../notes.md Deusva* SHA256SUMS
+          gh release download v1.1.0 --dir verified
+          (cd verified && sha256sum --check ../SHA256SUMS)
