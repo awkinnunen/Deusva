@@ -50,7 +50,7 @@ jobs:
           unzip -p Deusva-Linux-LV2.zip Usva.lv2/usva.ttl | cmp - ../lv2/usva.ttl
           unzip -p Deusva-Linux-LV2.zip Usva.lv2/modgui/icon.html | cmp - ../lv2/modgui/icon.html
           for zip in Deusva-{Linux-{LV2,VST3},Windows-VST3,macOS-{VST3,AU}}.zip; do
-            unzip -p "$zip" DISCLAIMER.txt | cmp - ../DISCLAIMER.txt
+            unzip -p "$zip" DISCLAIMER.txt | sed 's/\r$//' | cmp - ../DISCLAIMER.txt
           done
           sha256sum Deusva* > SHA256SUMS
       - name: Publish and verify the downloads
