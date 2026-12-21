@@ -16,7 +16,7 @@ This software is provided “AS IS”, without warranty of any kind. Use it at y
 
 ## Install
 
-- [Desktop LV2, VST3 and AU with source and checksums](https://github.com/awkinnunen/Deusva/releases/tag/v1.1.0)
+- [Desktop LV2, VST3 and AU with source and checksums](https://github.com/awkinnunen/Deusva/releases/tag/v1.1.0-ui.1)
 - [MOD Dwarf LV2](downloads/Deusva-dwarf.tar.gz) · Install the intact archive through MOD SDK. For a first installation from Linux over USB, download the [Python 3 installer](downloads/Deusva-Dwarf.pyz) and run `python3 Deusva-Dwarf.pyz --install`. Use `--check` to validate the embedded package offline.
 - [Linux x86-64 LV2](downloads/Deusva-native.tar.gz) · Extract the bundle into `~/.lv2/` and rescan.
 - [Source](downloads/Deusva-1.1.0-source.zip) · [SHA-256 checksums](downloads/SHA256SUMS)
@@ -38,6 +38,8 @@ Use Bash, GCC, Python 3 and an AArch64 GNU/Linux cross-compiler. The LV2 headers
 Run `build/native-host build/native/Usva.lv2/usva.so` and `python3 tests/install.py` for offline checks. The full `bash tests/check.sh` also needs lv2info, QEMU user mode, sanitizer support and Lilv development headers. Set CC_ARM, ARM_SYSROOT, QEMU, LV2INFO and LV2_SDK as needed. LV2_SDK contains lv2 and lilv include directories. To regenerate previews, use Firefox and Pillow with `MOD_UI_HTML=/path/to/mod-ui/html python3 tests/gui.py` before building.
 
 ## Release 1.1.0
+
+The UI revision adds the wave logo to the panel. Audio processing and automation remain unchanged.
 
 Deusva now opens smoothly when a quiet note crosses the peak threshold and when the frequency bands open between detector updates. Strong, sharp attacks can still pass from the first sample. The processor adds no lookahead or latency. Release now goes down to 10 ms. Existing LV2 port symbols, saved calibration and the default settings are unchanged.
 
